@@ -1,27 +1,36 @@
 import { v2 } from "cloudinary";
+import { Request, Response } from "express";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import process from "node:process";
+import { MessageResponse } from "../../auth/responses/Message.response";
+import { IdParams } from "../../contracts/common/id_param";
+import { addUserRequest } from "../../contracts/requests/user/addUser.request";
+import { changePasswordRequest } from "../../contracts/requests/user/changePassword.request";
+import { emailxistRequest } from "../../contracts/requests/user/emailExist.request";
+import { loginRequest } from "../../contracts/requests/user/login.request";
+import { updateUserRequest } from "../../contracts/requests/user/updateUser.request";
+import { userExistRequest } from "../../contracts/requests/user/userExist.request";
+import { ErrorHelper } from "../../core/helpers/error.helper";
 import * as models from "../../models/index";
-
 const cloudinary = v2;
 
-const getUserById = async (req: any, res: any) => {
+const getUserById = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const userID = req.params.id;
     const response = await models.User.findByPk(userID);
     if (response != null) {
-      return res.status(200).json({ data: response, error: false });
+      return res.status(200).json(MessageResponse.Ok(response));
     } else {
-      return res.status(404).json({ msg: `User not found.`, error: true });
+      return res.status(404).json(MessageResponse.Error("User Not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const changePassword = async (req: any, res: any) => {
+const changePassword = async (req: Request<{},{},changePasswordRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
-    const { userId, newPassword, oldPassword } = req.body;
+    const { id, newPassword, oldPassword } = req.body;
     if (!newPassword) {
       return res
         .status(400)
@@ -32,16 +41,16 @@ const changePassword = async (req: any, res: any) => {
         .status(400)
         .json({ msg: "old password field is required.", error: true });
     }
-    if (!userId) {
+    if (!id) {
       return res
         .status(400)
         .json({ msg: "userId field is required.", error: true });
     }
-    const response: any = await models.User.findByPk(userId);
+    const response: any = await models.User.findByPk(id);
     if (response != null) {
       if (response.password == oldPassword) {
         response.update({ password: newPassword });
-        return res.status(200).json({ data: response, error: false });
+        return res.status(200).json((MessageResponse.Ok(response)));
       } else {
         return res.status(404).json({ msg: `Wrong password.`, error: true });
       }
@@ -49,19 +58,19 @@ const changePassword = async (req: any, res: any) => {
       return res.status(404).json({ msg: `User not found.`, error: true });
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const getAllUser = async (req: any, res: any) => {
+const getAllUser = async (req: Request, res: Response<MessageResponse<unknown>>) => {
   try {
     const response = await models.User.findAll();
-    return res.status(200).json({ data: response, error: false });
+    return res.status(200).json((MessageResponse.Ok(response)));
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
-const userExist = async (req: any, res: any) => {
+const userExist = async (req: Request<userExistRequest>, res: Response) => {
   try {
     const username = req.params.username;
     const response = await models.User.findOne({ where: { username } });
@@ -75,10 +84,10 @@ const userExist = async (req: any, res: any) => {
         .json({ msg: `User not found.`, error: false, exist: false });
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
-const emailExist = async (req: any, res: any) => {
+const emailExist = async (req: Request<emailxistRequest>, res: Response) => {
   try {
     const email = req.params.email;
     const response = await models.User.findOne({ where: { email } });
@@ -92,11 +101,11 @@ const emailExist = async (req: any, res: any) => {
         .json({ msg: `Email not found.`, error: false, exist: false });
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const addUser = async (req: any, res: any) => {
+const addUser = async (req: Request<{},{},addUserRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const { name, surname, username, password, role, email, phoneNumber } =
       req.body;
@@ -104,37 +113,37 @@ const addUser = async (req: any, res: any) => {
     if (!name) {
       return res
         .status(400)
-        .json({ msg: "name field is required.", error: true });
+        .json(MessageResponse.Ok("name field is required."));
     }
     if (!surname) {
       return res
         .status(400)
-        .json({ msg: "surname field is required.", error: true });
+        .json(MessageResponse.Ok("surname field is required."));
     }
     if (!username) {
       return res
         .status(400)
-        .json({ msg: "username field is required.", error: true });
+        .json(MessageResponse.Ok("username field is required."));
     }
     if (!password) {
       return res
         .status(400)
-        .json({ msg: "password field is required.", error: true });
+        .json(MessageResponse.Ok("password field is required."));
     }
     if (!email) {
       return res
         .status(400)
-        .json({ msg: "email field is required.", error: true });
+        .json(MessageResponse.Ok("email field is required."));
     }
     if (!role) {
       return res
         .status(400)
-        .json({ msg: "role field is required.", error: true });
+        .json(MessageResponse.Ok("role field is required."));
     }
     if (!phoneNumber) {
       return res
         .status(400)
-        .json({ msg: "phoneNumber field is required.", error: true });
+        .json(MessageResponse.Ok("phone number field is required."))
     }
     const alreadyExistingUser = await models.User.findOne({
       where: { username },
@@ -143,22 +152,22 @@ const addUser = async (req: any, res: any) => {
     if (alreadyExistingUser === null) {
       const userInstance = models.User.build(req.body);
       await userInstance.save();
-      res.status(200).json({ data: userInstance, error: false });
+      res.status(200).json(MessageResponse.Ok(userInstance));
     } else {
-      res.status(409).json({ msg: `User already exist.`, error: true });
+      res.status(409).json(MessageResponse.Error("User already exist"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
-const updateUser = async (req: any, res: any) => {
+const updateUser = async (req: Request<IdParams,{},updateUserRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const userID = req.params.id;
     const user = await models.User.findByPk(userID);
     let img;
     if (req.files) {
       if (Object.keys(req.files).length !== 0) {
-        img = req.files["myImage"][0];
+        img =(req as any).files["myImage"][0];
       }
     }
     if (img) {
@@ -175,16 +184,16 @@ const updateUser = async (req: any, res: any) => {
     if (user) {
       user.set(req.body);
       await user.save();
-      res.status(200).json({ data: user, error: false });
+      res.status(200).json(MessageResponse.Ok(user));
     } else {
-      res.status(404).json({ msg: "User not found", error: true });
+      res.status(404).json(MessageResponse.Error("User not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const deleteUser = async (req: any, res: any) => {
+const deleteUser = async (req:  Request<IdParams>,res: Response<MessageResponse<unknown>>) => {
   try {
     const userID = req.params.id;
     const user = await models.User.findByPk(userID);
@@ -192,16 +201,16 @@ const deleteUser = async (req: any, res: any) => {
       await user.destroy();
       res
         .status(200)
-        .json({ data: user, error: false, msg: "User deleted successfully." });
+        .json(MessageResponse.Ok("User deleted successfully"));
     } else {
-      res.status(404).json({ msg: "User not found", error: true });
+      res.status(404).json(MessageResponse.Error("User not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const getUserByIdWithPosts = async (req: any, res: any) => {
+const getUserByIdWithPosts = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const userID = req.params.id;
     const response = await models.User.findByPk(userID, {
@@ -213,27 +222,27 @@ const getUserByIdWithPosts = async (req: any, res: any) => {
       ],
     });
     if (response != null) {
-      return res.status(200).json({ data: response, error: false });
+      return res.status(200).json(MessageResponse.Ok(response));
     } else {
-      return res.status(404).json({ msg: `User not found.`, error: true });
+      return res.status(404).json(MessageResponse.Error("User not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const login = async (req: any, res: any, next: any) => {
+const login = async (req: Request<{},{},loginRequest>, res: Response<MessageResponse<unknown>>, next: any) => {
   const body = req.body;
   try {
     const user = await loginCore(body);
-    if (user) return res.status(200).send({ data: user });
-    else return res.status(404).send(`The user or password is not correct`);
+    if (user) return res.status(200).send(MessageResponse.Ok(user));
+    else return res.status(404).send(MessageResponse.Error("User or password are incorrect"));
   } catch (error) {
     return next(error);
   }
 };
 
-const loginCore = async (usernPass: any) => {
+const loginCore = async (usernPass: loginRequest) => {
   const userLogin = await loginRepository(usernPass);
   if (userLogin) {
     const userToJson = userLogin.toJSON();
@@ -266,7 +275,7 @@ const loginCore = async (usernPass: any) => {
   }
 };
 
-const loginRepository = async (usernPass: any) => {
+const loginRepository = async (usernPass: loginRequest) => {
   const { username } = usernPass;
   const getUsr = await models.User.findOne({
     where: {
@@ -297,5 +306,6 @@ export {
   getUserByIdWithPosts,
   login,
   updateUser,
-  userExist,
+  userExist
 };
+

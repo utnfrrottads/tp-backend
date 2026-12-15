@@ -1,9 +1,10 @@
 import { Request, Response } from "express";
 import { MessageResponse } from "../../auth/responses/Message.response";
 import { IdParams } from "../../contracts/common/id_param";
-import * as models from "../../models/index";
+import { addCategoriesRequest } from "../../contracts/requests/categories/addCategories.request";
+import { updateCategoriesRequest } from "../../contracts/requests/categories/updateCategoires.request";
 import { ErrorHelper } from "../../core/helpers/error.helper";
-import { getAllCategoriesRequest } from "../../contracts/requests/categories/getAllCategories.request";
+import * as models from "../../models/index";
 
 const getCategoriesById = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
@@ -28,7 +29,7 @@ const getAllCategories = async (req: Request, res: Response<MessageResponse<unkn
   }
 };
 
-const addCategories = async (req: Request<getAllCategoriesRequest>, res: Response<MessageResponse<unknown>>) => {
+const addCategories = async (req: Request<{},{},addCategoriesRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const name = req.body.name;
 
@@ -43,9 +44,9 @@ const addCategories = async (req: Request<getAllCategoriesRequest>, res: Respons
   } catch (error) {
     return res.status(500).json(ErrorHelper.Handle(error));
   }
-};
+}
 
-const updateCategories = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
+const updateCategories = async (req: Request<IdParams,{},updateCategoriesRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const categoriesID = req.params.id;
     const category = await models.Categories.findByPk(categoriesID);
@@ -81,5 +82,6 @@ export {
   deleteCategories,
   getAllCategories,
   getCategoriesById,
-  updateCategories,
+  updateCategories
 };
+

@@ -1,31 +1,35 @@
 import { Request, Response } from "express";
+import { MessageResponse } from "../../auth/responses/Message.response";
 import { IdParams } from "../../contracts/common/id_param";
+import { addCitiesRequest } from "../../contracts/requests/cities/addCities.request";
+import { updateCitiesRequest } from "../../contracts/requests/cities/updateCities.request";
+import { ErrorHelper } from "../../core/helpers/error.helper";
 import * as models from "../../models/index";
 
-const getCitiesById = async (req: Request<IdParams>, res: Response) => {
+const getCitiesById = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const citiesID = req.params.id;
     const response = await models.Cities.findByPk(citiesID);
     if (response != null) {
-      return res.status(200).json({ data: response, error: false });
+      return res.status(200).json(MessageResponse.Ok(response));
     } else {
-      return res.status(404).json({ msg: `City not found.`, error: true });
+      return res.status(404).json(MessageResponse.Error("City not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const getAllCities = async (req: any, res: any) => {
+const getAllCities = async (req: Request, res: Response<MessageResponse<unknown>>) => {
   try {
     const response = await models.Cities.findAll();
-    return res.status(200).json({ data: response, error: false });
-  } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(200).json(MessageResponse.Ok(response));
+      } catch (error) {
+        return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const addCities = async (req: any, res: any) => {
+const addCities = async (req: Request<{},{},addCitiesRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const name = req.body.name;
     const provinceId = req.body.provinceId;
@@ -42,12 +46,13 @@ const addCities = async (req: any, res: any) => {
     }
     const cityInstance = models.Cities.build(req.body);
     await cityInstance.save();
-    res.status(200).json({ data: cityInstance, error: false });
+    res.status(200).json(MessageResponse.Ok(cityInstance));
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
-const updateCities = async (req: any, res: any) => {
+
+const updateCities = async (req: Request<IdParams,{},updateCitiesRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const citiesID = req.params.id;
     const cityInstance = await models.Cities.findByPk(citiesID);
@@ -55,16 +60,17 @@ const updateCities = async (req: any, res: any) => {
     if (cityInstance) {
       cityInstance.set(req.body);
       await cityInstance.save();
-      res.status(200).json({ data: cityInstance, error: false });
+      res.status(200).json(MessageResponse.Ok(cityInstance));
     } else {
-      res.status(404).json({ msg: "City not found", error: true });
+      res.status(404).json(MessageResponse.Error("City not found"));
+      ;
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const deleteCities = async (req: any, res: any) => {
+const deleteCities = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const citiesID = req.params.id;
     const cityInstance = await models.Cities.findByPk(citiesID);
@@ -76,10 +82,11 @@ const deleteCities = async (req: any, res: any) => {
         msg: "City deleted successfully.",
       });
     } else {
-      res.status(404).json({ msg: "City not found", error: true });
+      res.status(404).json(MessageResponse.Error("City not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 export { addCities, deleteCities, getAllCities, getCitiesById, updateCities };
+

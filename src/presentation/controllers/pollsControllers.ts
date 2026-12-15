@@ -1,23 +1,29 @@
+import { Request, Response } from "express";
 import Sequelize from "sequelize";
+import { MessageResponse } from "../../auth/responses/Message.response";
+import { IdParams } from "../../contracts/common/id_param";
+import { addPollsRequest } from "../../contracts/requests/polls/addPolls.request";
+import { updatePollsRequest } from "../../contracts/requests/polls/updatePolls.request";
+import { ErrorHelper } from "../../core/helpers/error.helper";
 import * as models from "../../models/index";
 
-const getPollsById = async (req: any, res: any) => {
+const getPollsById = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const PollsID = req.params.id;
     const response = await models.Polls.findByPk(PollsID, {
       include: { all: true },
     });
     if (response != null) {
-      return res.status(200).json({ data: response, error: false });
+      return res.status(200).json(MessageResponse.Ok(response));
     } else {
-      return res.status(404).json({ msg: `Polls not found.`, error: true });
+      return res.status(404).json(MessageResponse.Error("Polls not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const getTodaysPoll = async (req: any, res: any) => {
+const getTodaysPoll = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const TODAY = new Date();
     const response = await models.Polls.findOne({
@@ -52,16 +58,16 @@ const getTodaysPoll = async (req: any, res: any) => {
       },
     });
     if (response != null) {
-      return res.status(200).json({ data: response, error: false });
+      return res.status(200).json(MessageResponse.Ok(response));
     } else {
-      return res.status(404).json({ msg: `Polls not found.`, error: true });
+      return res.status(404).json(MessageResponse.Error("Poll not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const getAllPolls = async (req: any, res: any) => {
+const getAllPolls = async (req: Request, res: Response<MessageResponse<unknown>>) => {
   const categoryId = req.query.categoryId;
   const conditions = [{}];
   if (categoryId != null) {
@@ -80,29 +86,29 @@ const getAllPolls = async (req: any, res: any) => {
       ],
       where: conditions,
     });
-    return res.status(200).json({ data: response, error: false });
+    return res.status(200).json(MessageResponse.Ok(response));
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const addPolls = async (req: any, res: any) => {
+const addPolls = async (req: Request<{},{},addPollsRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const { categoryId, description, pollDate } = req.body;
     if (!categoryId) {
       return res
         .status(400)
-        .json({ msg: "categoryId field is required.", error: true });
+        .json(MessageResponse.Error("categoryId field is required."));
     }
     if (!description) {
       return res
         .status(400)
-        .json({ msg: "description field is required.", error: true });
+        .json(MessageResponse.Error("description field is required."));
     }
     if (!pollDate) {
       return res
         .status(400)
-        .json({ msg: "pollDate field is required.", error: true });
+        .json(MessageResponse.Error( "pollDate field is required."));
     }
     const sameDatePoll = await models.Polls.findOne({ where: { pollDate } });
     if (sameDatePoll) {
@@ -112,13 +118,13 @@ const addPolls = async (req: any, res: any) => {
       const PollsInstance = await models.Polls.create(req.body, {
         include: [models.PollValues],
       });
-      res.status(200).json({ data: PollsInstance, error: false });
+      res.status(200).json(MessageResponse.Ok(PollsInstance));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
-const updatePolls = async (req: any, res: any) => {
+const updatePolls = async (req: Request<IdParams,{},updatePollsRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const PollsID = req.params.id;
     const Polls = await models.Polls.findByPk(PollsID);
@@ -130,9 +136,9 @@ const updatePolls = async (req: any, res: any) => {
     if (sameDatePoll == null || sameDatePoll.getDataValue("id") == PollsID) {
       if (Polls) {
         await Polls.update(req.body);
-        res.status(200).json({ data: Polls, error: false });
+        res.status(200).json(MessageResponse.Ok(Polls));
       } else {
-        res.status(404).json({ msg: "Polls not found", error: true });
+        res.status(404).json(MessageResponse.Error("Poll not found"));
       }
       if (PollValues) {
         PollValues.forEach(async (pollValueInstance: any) => {
@@ -153,30 +159,24 @@ const updatePolls = async (req: any, res: any) => {
         });
       }
     } else
-      return res
-        .status(409)
-        .json({ msg: "Poll date already taken", error: true });
+      return res.status(409).json(MessageResponse.Error("Already taken"));
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const deletePolls = async (req: any, res: any) => {
+const deletePolls = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const PollsID = req.params.id;
     const Polls = await models.Polls.findByPk(PollsID);
     if (Polls) {
       await Polls.destroy();
-      res.status(200).json({
-        data: Polls,
-        error: false,
-        msg: "Polls deleted successfully.",
-      });
+      res.status(200).json(MessageResponse.Ok(Polls));
     } else {
-      res.status(404).json({ msg: "Polls not found", error: true });
+      res.status(404).json(MessageResponse.Error("Poll not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
@@ -186,5 +186,6 @@ export {
   getAllPolls,
   getPollsById,
   getTodaysPoll,
-  updatePolls,
+  updatePolls
 };
+

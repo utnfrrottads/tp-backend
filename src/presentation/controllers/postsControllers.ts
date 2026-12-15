@@ -1,4 +1,10 @@
+import { NextFunction, Request, Response } from "express";
 import { Op } from "sequelize";
+import { MessageResponse } from "../../auth/responses/Message.response";
+import { IdParams } from "../../contracts/common/id_param";
+import { addPostsRequest } from "../../contracts/requests/posts/addPosts.request";
+import { updatePostsRequest } from "../../contracts/requests/posts/updatePosts.request";
+import { ErrorHelper } from "../../core/helpers/error.helper";
 import * as models from "../../models/index";
 const Sequelize = require("sequelize");
 const cloudinary = require("cloudinary").v2;
@@ -15,21 +21,21 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const getPostsById = async (req: any, res: any) => {
+const getPostsById = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const PostsID = req.params.id;
     const response = await models.Posts.findByPk(PostsID);
     if (response != null) {
-      return res.status(200).json({ data: response, error: false });
+      return res.status(200).json(MessageResponse.Ok(response));
     } else {
       return res.status(404).json({ msg: `Posts not found.`, error: true });
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const getAllPosts = async (req: any, res: any) => {
+const getAllPosts = async (req: Request, res: Response<MessageResponse<unknown>>) => {
   const autorId = req.query.autorId;
   const categoryId = req.query.categoryId;
   const keyWord = req.query.title;
@@ -64,17 +70,17 @@ const getAllPosts = async (req: any, res: any) => {
       ],
       paranoid: false,
     });
-    return res.status(200).json({ data: response, error: false });
+    return res.status(200).json(MessageResponse.Ok(response));
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const addPosts = async (req: any, res: any, next: any) => {
+const addPosts = async (req: Request<{},{},addPostsRequest>, res: Response<MessageResponse<unknown>>, next: NextFunction) => {
   const post = req.body;
   post.clicks = 0;
   post.postDate = Sequelize.cast(new Date(), "datetime");
-  const img = req.files["myImage"][0];
+  const img = (req as any).files["myImage"][0];
   let postCreated: any = null;
   try {
     if (img) {
@@ -139,13 +145,13 @@ const addPosts = async (req: any, res: any, next: any) => {
   }
 };
 
-const updatePosts = async (req: any, res: any) => {
+const updatePosts = async (req: Request<IdParams,{},updatePostsRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const PostsID = req.params.id;
     const Posts = await models.Posts.findByPk(PostsID);
     let img;
-    if (req.files["myImage"] !== undefined) {
-      img = req.files["myImage"][0];
+    if ((req as any).files["myImage"] !== undefined) {
+       img = (req as any).files["myImage"][0];
     }
     if (Posts) {
       if (img) {
@@ -169,40 +175,33 @@ const updatePosts = async (req: any, res: any) => {
         body: req.body.body,
       });
       await Posts.save();
-      res.status(200).json({ data: Posts, status: 200, error: false });
+      res.status(200).json(MessageResponse.Ok(Posts));
     } else {
       res
         .status(404)
-        .json({ msg: "Posts not found", status: 404, error: true });
+        .json(MessageResponse.Error("Post not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, status: 500, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const deletePosts = async (req: any, res: any) => {
+const deletePosts = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const PostsID = req.params.id;
     const Posts = await models.Posts.findByPk(PostsID);
     if (Posts) {
       await Posts.destroy();
-      res
-        .status(200)
-        .json({
-          data: Posts,
-          error: false,
-          status: 200,
-          msg: "Post deleted successfully.",
-        });
+         res.status(200).json(MessageResponse.Ok(Posts))
     } else {
-      res.status(404).json({ msg: "Post not found", status: 404, error: true });
+      res.status(404).json(MessageResponse.Error("Post not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, status: 500, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const getPostsByIdWithAuthor = async (req: any, res: any) => {
+const getPostsByIdWithAuthor = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const PostsID = req.params.id;
     const response: any = await models.Posts.findByPk(PostsID, {
@@ -224,16 +223,16 @@ const getPostsByIdWithAuthor = async (req: any, res: any) => {
       response.save();
     }
     if (response != null) {
-      return res.status(200).json({ data: response, error: false });
+      return res.status(200).json(MessageResponse.Ok(response));
     } else {
-      return res.status(404).json({ msg: `Posts not found.`, error: true });
+      return res.status(404).json(MessageResponse.Error("Post not found"));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const getMostClickedPosts = async (req: any, res: any) => {
+const getMostClickedPosts = async (req: Request, res: Response<MessageResponse<unknown>>) => {
   try {
     const numWeeks = 54;
     const now = new Date();
@@ -250,9 +249,9 @@ const getMostClickedPosts = async (req: any, res: any) => {
         },
       },
     });
-    return res.status(200).json({ data: response, error: false });
+    return res.status(200).json(MessageResponse.Ok(response));
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
@@ -263,5 +262,6 @@ export {
   getMostClickedPosts,
   getPostsById,
   getPostsByIdWithAuthor,
-  updatePosts,
+  updatePosts
 };
+

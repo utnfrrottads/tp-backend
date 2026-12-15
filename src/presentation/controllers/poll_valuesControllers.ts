@@ -1,29 +1,35 @@
+import { Request, Response } from "express";
+import { MessageResponse } from "../../auth/responses/Message.response";
+import { IdParams } from "../../contracts/common/id_param";
+import { addPollValuesRequest } from "../../contracts/requests/poll_values/addPollValues.request";
+import { updatePollValuesRequest } from "../../contracts/requests/poll_values/updatePollValues.request";
+import { ErrorHelper } from "../../core/helpers/error.helper";
 import * as models from "../../models/index";
 
-const getPollValuesById = async (req: any, res: any) => {
+const getPollValuesById = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const pollValuesID = req.params.id;
-    const response = await models.Categories.findByPk(pollValuesID);
+    const response = await models.PollValues.findByPk(pollValuesID);
     if (response != null) {
-      return res.status(200).json({ data: response, error: false });
+      return res.status(200).json(MessageResponse.Ok(response));
     } else {
-      return res.status(404).json({ msg: `PollValue not found.`, error: true });
+      return res.status(404).json(MessageResponse.Error("Poll values not found."));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const getAllPollValues = async (req: any, res: any) => {
+const getAllPollValues = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const response = await models.PollValues.findAll();
-    return res.status(200).json({ data: response, error: false });
+    return res.status(200).json(MessageResponse.Ok(response));
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const addPollValues = async (req: any, res: any) => {
+const addPollValues = async (req: Request<{},{},addPollValuesRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const pollId = req.body.pollId;
     const description = req.body.description;
@@ -41,12 +47,12 @@ const addPollValues = async (req: any, res: any) => {
     }
     const pollValuesInstance = models.PollValues.build(req.body);
     await pollValuesInstance.save();
-    res.status(200).json({ data: pollValuesInstance, error: false });
+    res.status(200).json(MessageResponse.Ok(pollValuesInstance));
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(MessageResponse.Error("Poll values not found."));
   }
 };
-const updatePollValues = async (req: any, res: any) => {
+const updatePollValues = async (req: Request<IdParams,{},updatePollValuesRequest>, res: Response<MessageResponse<unknown>>) => {
   try {
     const pollValuesID = req.params.id;
     const pollValue = await models.PollValues.findByPk(pollValuesID);
@@ -54,16 +60,16 @@ const updatePollValues = async (req: any, res: any) => {
     if (pollValue) {
       pollValue.set(req.body);
       await pollValue.save();
-      res.status(200).json({ data: pollValue, error: false });
+      res.status(200).json(MessageResponse.Ok(pollValue));
     } else {
-      res.status(404).json({ msg: "PollValue not found", error: true });
+      res.status(404).json(MessageResponse.Error("Poll values not found."));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 
-const deletePollValues = async (req: any, res: any) => {
+const deletePollValues = async (req: Request<IdParams>, res: Response<MessageResponse<unknown>>) => {
   try {
     const pollValuesID = req.params.id;
     const pollValue = await models.PollValues.findByPk(pollValuesID);
@@ -77,10 +83,10 @@ const deletePollValues = async (req: any, res: any) => {
           msg: "PollValue deleted successfully.",
         });
     } else {
-      res.status(404).json({ msg: "PollValue not found", error: true });
+      res.status(404).json(MessageResponse.Error("Poll values not found."));
     }
   } catch (error) {
-    return res.status(500).json({ msg: error, error: true });
+    return res.status(500).json(ErrorHelper.Handle(error));
   }
 };
 export {
@@ -88,5 +94,6 @@ export {
   deletePollValues,
   getAllPollValues,
   getPollValuesById,
-  updatePollValues,
+  updatePollValues
 };
+
